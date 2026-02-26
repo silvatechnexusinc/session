@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Silva MD Bot - QR Code</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@whiskeysockets/baileys@latest/dist/Baileys.min.js"></script>
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(to right, #6a11cb, #2575fc);
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      text-align: center;
+      flex-direction: column;
+    }
+    h1 {
+      font-size: 2.5em;
+      font-weight: 600;
+      margin-bottom: 20px;
+    }
+    .message {
+      font-size: 1.1em;
+      margin-bottom: 30px;
+      color: #e5e5e5;
+      max-width: 600px;
+    }
+    .qr-code-container {
+      border-radius: 15px;
+      padding: 20px;
+      background-color: rgba(0, 0, 0, 0.5);
+      box-shadow: 0 15px 30px rgba(0, 0, 0, 0.3);
+    }
+    #qrCodeImage {
+      width: 300px;
+      height: 300px;
+      border-radius: 10px;
+      border: 2px solid #fff;
+    }
+    .footer {
+      margin-top: 50px;
+      font-size: 1.2em;
+      color: #e5e5e5;
+    }
+    .footer a {
+      color: #ffeb3b;
+      text-decoration: none;
+      font-weight: bold;
+    }
+    .footer a:hover {
+      text-decoration: underline;
+    }
+    .loading {
+      margin: 20px 0;
+    }
+    .error {
+      color: #ff6b6b;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <h1>Silva MD Bot - QR Code</h1>
+  <p class="message">Scan the QR code below to authenticate with WhatsApp.</p>
+
+  <div class="qr-code-container">
+    <div id="loading" class="loading">Generating QR code...</div>
+    <canvas id="qrCodeCanvas" style="display: none;"></canvas>
+    <img id="qrCodeImage" alt="WhatsApp QR Code" style="display: none;">
+    <div id="error" class="error" style="display: none;"></div>
+  </div>
+
+  <div class="footer">
+    <p>Need help? Visit our <a href="https://github.com/SilvaTechB/silva-md-bot" target="_blank">GitHub</a></p>
+  </div>
+
+  <script>
+    const MESSAGE = `
+*🎉 SESSION GENERATED SUCCESSFULLY! ✅*
+*💪 Empowering Your Experience with Silva MD Bot*
+*🌟 Show support by starring our repo! 🌟*
+🔗 https://github.com/SilvaTechB/silva-md-bot
+*💬 Join our support group:*
+📢 https://whatsapp.com/channel/0029VaAkETLLY6d8qhLmZt2v
+*📚 Tutorials:*
+🪄 YouTube: https://www.youtube.com/@silvaedits254
+*🥀 Powered by Silva MD Bot 🥀*
+    `;
+
+    async function initializeWhatsApp() {
+      const loadingEl = document.getElementById('loading');
+      const errorEl = document.getElementById('error');
+      const qrCanvas = document.getElementById('qrCodeCanvas');
+      const qrImage = document.getElementById('qrCodeImage');
+
+      try {
+        // Initialize Baileys client
+        const { state, saveCreds } = await Baileys.useMultiFileAuthState('auth_info_baileys');
+        const client = Baileys.default({
+          auth: state,
+          printQRInTerminal: false,
+          logger: Baileys.pino({ level: 'silent' })
+        });
+
+        client.ev.on('connection.update', async (update) => {
+          if (update.qr) {
+            // Generate QR code image
+            QRCode.toCanvas(qrCanvas, update.qr, { width: 300 }, (err) => {
+              if (err) throw err;
+              loadingEl.style.display = 'none';
+              qrImage.src = qrCanvas.toDataURL();
+              qrImage.style.display = 'block';
+            });
+          }
+
+          if (update.connection === 'open') {
+            // Send success messages
+            const user = client.user.id;
+            await client.sendMessage(user, { text: "YOUR_SESSION_ID" });
+            await client.sendMessage(user, { text: MESSAGE });
+            qrImage.style.display = 'none';
+            loadingEl.textContent = 'Authenticated successfully!';
+          }
+        });
+
+        client.ev.on('creds.update', saveCreds);
+
+      } catch (err) {
+        console.error('Error:', err);
+        loadingEl.style.display = 'none';
+        errorEl.textContent = 'Failed to generate QR. Refresh the page.';
+        errorEl.style.display = 'block';
+      }
+    }
+
+    // Start when page loads
+    window.addEventListener('load', initializeWhatsApp);
+  </script>
+</body>
+</html>
